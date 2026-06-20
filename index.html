@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OVO IPTV - PlayMedia</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{--bg-color:#0f0f12;--container-bg:#1a1a24;--accent-color:#ff3e6c;--text-color:#ffffff;--text-secondary:#a0a0b0;--input-bg:#252538}
+body{font-family:'Segoe UI',sans-serif;background-color:var(--bg-color);color:var(--text-color);margin:0;padding:20px}
+.container{max-width:1200px;margin:0 auto}
+header{text-align:center;margin-bottom:30px}
+header h1{color:var(--accent-color);font-size:2.5rem;margin:0;letter-spacing:1px}
+.control-panel{background:var(--container-bg);padding:20px;border-radius:12px;margin-bottom:20px;box-shadow:0 4px 15px rgba(0,0,0,0.5);text-align:center}
+.btn{background:var(--accent-color);color:#fff;border:none;padding:12px 25px;border-radius:8px;cursor:pointer;font-weight:700;transition:.3s;margin:5px}
+.btn:hover{opacity:.9;transform:scale(1.02)}
+.xtream-form{display:none;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;margin-top:20px}
+.xtream-form input{background:var(--input-bg);border:1px solid #3d3d5c;padding:12px;border-radius:8px;color:#fff;font-size:1rem;text-align:center}
+.main-layout{display:grid;grid-template-columns:350px 1fr;gap:20px;margin-top:20px}
+@media (max-width:768px){.main-layout{grid-template-columns:1fr}}
+.box{background:var(--container-bg);padding:20px;border-radius:12px;max-height:70vh;overflow-y:auto}
+.box h3{margin-top:0;border-bottom:2px solid var(--input-bg);padding-bottom:10px;color:var(--text-color);display:flex;justify-content:space-between;align-items:center}
+.item{padding:12px 15px;background:var(--input-bg);border-radius:8px;cursor:pointer;transition:.2s;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;border:1px solid transparent}
+.item:hover,.item.active{border-color:var(--accent-color);background:#2a2a3f}
+.delete-acc-btn{background:none;border:none;color:#e50914;cursor:pointer;font-size:1rem;padding:0 5px}
+.channels-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.channel-card{background:var(--input-bg);border-radius:8px;padding:12px;text-align:center;cursor:pointer;transition:.2s;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100px}
+.channel-card:hover{box-shadow:0 0 10px var(--accent-color);transform:translateY(-3px)}
+.channel-card img{width:40px;height:40px;object-fit:contain;margin-bottom:8px;background:#000;border-radius:4px}
+.channel-card span{font-size:.8rem;word-break:break-word}
+.loading{text-align:center;padding:20px;font-size:1.2rem;display:none;color:#ffc107}
+.btn-back{background:var(--input-bg);color:#fff;border:none;padding:5px 12px;border-radius:6px;cursor:pointer;font-size:0.9rem;transition:0.2s}
+.btn-back:hover{background:var(--accent-color)}
+</style>
+</head>
+<body>
+<div class="container">
+<header><h1>OVO IPTV</h1></header>
+<div class="control-panel">
+<button class="btn" id="toggleFormBtn"><i class="fa-solid fa-plus"></i> إضافة اشتراك جديد</button>
+<div class="xtream-form" id="xtreamForm">
+<input type="text" id="accName" placeholder="اسم الاشتراك (مثال: سيرفر القمة)" required>
+<input type="text" id="host" placeholder="المضيف (http://example.com:8080)" required>
+<input type="text" id="username" placeholder="اسم المستخدم" required>
+<input type="password" id="password" placeholder="كلمة المرور" required>
+<button class="btn" id="saveBtn">تفعيل وحفظ</button>
+</div>
+</div>
+<div class="loading" id="loadingSign"><i class="fa-solid fa-sync fa-spin"></i> جاري كسر الحماية عبر المسارات البديلة وجلب البيانات...</div>
+<div class="main-layout" id="mainContent">
+<div class="box">
+<h3><i class="fa-solid fa-server"></i> الاشتراكات</h3>
+<div id="accountsList"></div>
+</div>
+<div class="box">
+<h3 id="panelTitle"><span><i class="fa-solid fa-folder-open"></i> المجلدات</span></h3>
+<div id="contentView"></div>
+</div>
+</div>
+</div>
+<script>
+let accounts=JSON.parse(localStorage.getItem('ovo_iptv_accounts'))||[];let activeAcc=null;let allChannels=[];let allCategories=[];const proxies=["","https://api.allorigins.win/raw?url=","https://corsproxy.io/?"];const toggleFormBtn=document.getElementById('toggleFormBtn');const xtreamForm=document.getElementById('xtreamForm');const saveBtn=document.getElementById('saveBtn');const loadingSign=document.getElementById('loadingSign');const accountsList=document.getElementById('accountsList');const panelTitle=document.getElementById('panelTitle');const contentView=document.getElementById('contentView');toggleFormBtn.addEventListener('click',()=>{xtreamForm.style.display=xtreamForm.style.display==='grid'?'none':'grid'});saveBtn.addEventListener('click',()=>{const name=document.getElementById('accName').value.trim();let host=document.getElementById('host').value.trim();const username=document.getElementById('username').value.trim();const password=document.getElementById('password').value.trim();if(!name||!host||!username||!password){alert('الرجاء ملء جميع الخانات!');return}if(host.endsWith('/'))host=host.slice(0,-1);const id=Date.now().toString();const newAcc={id,name,host,username,password};accounts.push(newAcc);localStorage.setItem('ovo_iptv_accounts',JSON.stringify(accounts));xtreamForm.style.display='none';xtreamForm.reset();renderAccounts();loadAccount(newAcc)});function renderAccounts(){accountsList.innerHTML='';if(accounts.length===0){accountsList.innerHTML='<p style="text-align:center;color:var(--text-secondary)">لا توجد اشتراكات مضافة</p>'}accounts.forEach(acc=>{const item=document.createElement('div');item.className='item';if(activeAcc&&activeAcc.id===acc.id)item.classList.add('active');item.innerHTML=`<div style="display:flex;align-items:center;gap:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:80%;"><i class="fa-solid fa-folder" style="color:#ffc107"></i> <span>${acc.name}</span></div><button class="delete-acc-btn" data-id="${acc.id}"><i class="fa-solid fa-trash"></i></button>`;item.querySelector('div').onclick=()=>loadAccount(acc);item.querySelector('.delete-acc-btn').onclick=(e)=>{e.stopPropagation();if(confirm(`هل أنت متأكد من حذف اشتراك: ${acc.name}؟`)){accounts=accounts.filter(a=>a.id!==acc.id);localStorage.setItem('ovo_iptv_accounts',JSON.stringify(accounts));if(activeAcc&&activeAcc.id===acc.id){activeAcc=null;allCategories=[];allChannels=[];contentView.innerHTML='';panelTitle.innerHTML='<span><i class="fa-solid fa-folder-open"></i> المجلدات</span>'}renderAccounts()}};accountsList.appendChild(item)})}async function fetchWithFallback(targetUrl){for(let i=0;i<proxies.length;i++){try{const url=proxies[i]?proxies[i]+encodeURIComponent(targetUrl):targetUrl;const res=await fetch(url,{method:'GET',headers:{'Accept':'application/json'}});if(!res.ok)continue;const text=await res.text();const parsed=JSON.parse(text);if(parsed)return parsed}catch(e){}}throw new Error("All methods failed")}async function loadAccount(acc){activeAcc=acc;renderAccounts();contentView.innerHTML='';loadingSign.style.display='block';const baseUrl=`${acc.host}/player_api.php?username=${acc.username}&password=${acc.password}`;try{const catsData=await fetchWithFallback(`${baseUrl}&action=get_live_categories`);const chansData=await fetchWithFallback(`${baseUrl}&action=get_live_streams`);allCategories=Array.isArray(catsData)?catsData:[];allChannels=Array.isArray(chansData)?chansData:[];loadingSign.style.display='none';renderCategories()}catch(e){alert(`السيرفر رفض الاستجابة لجميع محاولات الربط. تأكد من إعدادات الحساب أو حالة السيرفر.`);loadingSign.style.display='none';contentView.innerHTML='<p style="text-align:center;color:#e50914">خطأ في الاتصال بالـ API</p>'}}function renderCategories(){contentView.innerHTML='';panelTitle.innerHTML='<span><i class="fa-solid fa-folder-open"></i> المجلدات</span>';if(allCategories.length===0&&allChannels.length===0){contentView.innerHTML='<p style="text-align:center;color:var(--text-secondary)">بيانات فارغة أو اشتراك غير فعال</p>';return}const allItem=document.createElement('div');allItem.className='item';allItem.innerHTML=`<span><i class="fa-solid fa-list" style="color:#ff3e6c;margin-left:8px;"></i> كل القنوات</span> <b>(${allChannels.length})</b>`;allItem.onclick=()=>showChannels('all','كل القنوات');contentView.appendChild(allItem);allCategories.forEach(cat=>{const catIdStr=String(cat.category_id);const count=allChannels.filter(ch=>String(ch.category_id)===catIdStr).length;if(count===0)return;const item=document.createElement('div');item.className='item';item.innerHTML=`<div style="display:flex;align-items:center;gap:8px;overflow:hidden;text-overflow:ellipsis;"><i class="fa-solid fa-folder" style="color:#ffc107"></i> <span>${cat.category_name}</span></div><b>(${count})</b>`;item.onclick=()=>showChannels(catIdStr,cat.category_name);contentView.appendChild(item)})}function showChannels(catId,catName){contentView.innerHTML='';panelTitle.innerHTML=`<span><i class="fa-solid fa-tv"></i> قنوات: ${catName}</span><button class="btn-back" id="backBtn"><i class="fa-solid fa-arrow-left"></i> رجوع</button>`;document.getElementById('backBtn').onclick=renderCategories;const catIdStr=String(catId);const filtered=catIdStr==='all'?allChannels:allChannels.filter(ch=>String(ch.category_id)===catIdStr);const grid=document.createElement('div');grid.className='channels-grid';const frag=document.createDocumentFragment();filtered.forEach(ch=>{const card=document.createElement('div');card.className='channel-card';const logo=ch.stream_icon?ch.stream_icon:'https://via.placeholder.com/50x50?text=TV';card.innerHTML=`<img src="${logo}" onerror="this.src='https://via.placeholder.com/50x50?text=TV'"><span>${ch.name}</span>`;card.onclick=()=>triggerPlayMedia(ch.stream_id,ch.name);frag.appendChild(card)});grid.appendChild(frag);contentView.appendChild(grid)}function triggerPlayMedia(streamId,streamName){if(!activeAcc)return;let cleanHost=activeAcc.host.replace(/^https?:\/\//,'');const streamUrl=`${activeAcc.host}/live/${activeAcc.username}/${activeAcc.password}/${streamId}.m3u8`;const intentUrl=`intent://${cleanHost}/live/${activeAcc.username}/${activeAcc.password}/${streamId}.m3u8#Intent;scheme=http;type=video/*;S.title=${encodeURIComponent(streamName)};end`;window.location.href=intentUrl}window.addEventListener('DOMContentLoaded',renderAccounts);
+</script>
+</body>
+</html>
+
